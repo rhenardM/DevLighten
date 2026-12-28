@@ -3,7 +3,7 @@
 Finds what developer projects waste on your disk, and removes only what can be rebuilt.
 For macOS, Windows and Linux.
 
-**[Illustrated guide](https://rhenardm.github.io/DevLighten/)** (in French): install, first launch, cleaning.
+**[Illustrated guide](https://rhenardm.github.io/DevLighten/en/)**: install, first launch, cleaning.
 [Version française](README.fr.md)
 
 Covers Rust, Flutter, Gradle, Maven, Next.js, Nuxt, Angular, Turborepo, Node, PHP, CocoaPods, Python,

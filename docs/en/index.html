@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevLighten: get back the space your projects waste</title>
+<meta name="description" content="Free app for Mac, Windows and Linux. Finds development folders that can be rebuilt, and deletes only what is safe to delete.">
+<meta property="og:title" content="DevLighten">
+<meta property="og:description" content="Get back the space your development projects waste, without losing your work.">
+<meta property="og:image" content="https://rhenardm.github.io/DevLighten/img/mac-liste.webp">
+<link rel="alternate" hreflang="fr" href="https://rhenardm.github.io/DevLighten/">
+<link rel="alternate" hreflang="en" href="https://rhenardm.github.io/DevLighten/en/">
+<link rel="icon" href="../img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<link rel="stylesheet" href="../style.css">
+<script src="../script.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="../img/icon.png" alt="">DevLighten</a>
+    <nav aria-label="Sections">
+      <a class="keep" href="#install">Install</a>
+      <a href="#use">Use</a>
+      <a href="#terminal">Terminal</a>
+      <a href="#questions">Questions</a>
+      <a href="https://github.com/rhenardM/DevLighten">GitHub</a>
+      <a class="keep" id="language" href="../" lang="fr" hreflang="fr">Français</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap hero">
+  <h1>Get back the space your projects waste</h1>
+  <p>DevLighten finds the folders your tools can rebuild: <code>target</code>, <code>node_modules</code>, <code>build</code>, caches. It deletes only what you ticked.</p>
+  <div class="go">
+    <a class="button" id="download" href="https://github.com/rhenardM/DevLighten/releases/latest">Download</a>
+    <a href="#install">See the step-by-step installation</a>
+  </div>
+  <p class="soft" id="version" style="font-size:1rem">Free and open source.</p>
+  <div class="frame" style="width:100%;--max:none">
+    <img class="round" src="../img/mac-liste.webp" width="1316" height="915" alt="DevLighten window on a Mac: four folders found, sorted into safe, to confirm and blocked.">
+  </div>
+  <p class="soft" style="font-size:1rem">The app is available in English and French. The screenshots on this page show it in French.</p>
+</div>
+
+<section id="levels">
+  <div class="wrap">
+    <h2>Three levels, so you lose nothing</h2>
+    <p>Each folder is checked, then sorted. It is checked a second time just before it is deleted.</p>
+    <div class="disk">
+      <div class="bar" aria-hidden="true"><i class="f"></i><i class="s"></i><i class="c"></i><i class="b"></i></div>
+      <div class="go">
+        <button class="button quiet" id="sweep" type="button">Clean this example</button>
+        <span id="state" role="status">3.4 GB used by four projects.</span>
+      </div>
+    </div>
+    <div class="levels">
+      <div><h3 style="--dot:var(--safe)">Safe</h3><p>Rebuilt automatically the next time you compile. Ticked in advance.</p></div>
+      <div><h3 style="--dot:var(--confirm)">To confirm</h3><p>Dependencies will have to be reinstalled, so you need Internet access. You decide what to tick.</p></div>
+      <div><h3 style="--dot:var(--blocked)">Blocked</h3><p>In use right now, tracked by git, or impossible to rebuild identically. DevLighten does not touch it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install and open</h2>
+    <p>The app is not signed yet, so your system may show a warning the first time. Here is what to do.</p>
+    <div class="tabs" role="tablist" aria-label="Your system" hidden>
+      <button role="tab" type="button" data-system="mac" aria-controls="mac">Mac</button>
+      <button role="tab" type="button" data-system="windows" aria-controls="windows">Windows</button>
+      <button role="tab" type="button" data-system="linux" aria-controls="linux">Linux</button>
+    </div>
+
+    <div class="system" id="mac" role="tabpanel" aria-label="Mac">
+      <h3>Mac</h3>
+      <ol class="steps">
+        <li>
+          <h4>Download and install</h4>
+          <p><a data-file=".dmg" href="https://github.com/rhenardM/DevLighten/releases/latest">Download the <code>.dmg</code> file</a> and open it. It works on Apple silicon and Intel Macs, from macOS 14.</p>
+          <figure class="shot">
+            <div class="frame" style="--max:34rem">
+              <img class="cut" src="../img/mac-dmg.webp" width="760" height="260" alt="Window of the .dmg file with the Applications folder and the DevLighten icon.">
+              <span class="mark" style="--x:49.5;--y:28;--w:20;--h:50"><b>1</b></span>
+              <span class="mark" style="--x:11.5;--y:28;--w:19.5;--h:50"><b>2</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>Take the DevLighten icon.</span></li>
+              <li><b>2</b><span>Drop it on the Applications folder.</span></li>
+            </ol>
+          </figure>
+        </li>
+        <li>
+          <h4>macOS refuses to open it: click Done</h4>
+          <p>Open DevLighten from Applications. You only have to get past this message once. Do not move the app to the Trash.</p>
+          <figure class="shot">
+            <div class="redraw">
+              <div class="mac" role="img" aria-label="macOS message: DevLighten Not Opened, with the buttons Done and Move to Trash.">
+                <img src="../img/icon.png" alt=""><strong>“DevLighten” Not Opened</strong>
+                Apple could not verify “DevLighten” is free of malware that may harm your Mac or compromise your privacy.
+                <span class="ring">Done<b>1</b></span><span>Move to Trash</span>
+              </div>
+            </div>
+            <figcaption>Redrawn message: it could not be captured. The wording may vary with your version.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <h4>Allow it in Settings</h4>
+          <p>Open <strong>System Settings</strong>, then <strong>Privacy &amp; Security</strong>, and scroll down to <strong>Security</strong>.</p>
+          <figure class="shot">
+            <div class="frame" style="--max:42rem">
+              <img src="../img/mac-reglages.webp" width="1000" height="650" loading="lazy" alt="macOS security settings: DevLighten was blocked, with the Open Anyway button.">
+              <span class="mark" style="--x:72.5;--y:28;--w:23;--h:9.5"></span><span class="pin" style="--x:72.5;--y:28;--w:23;--h:9.5"><b>1</b></span>
+            </div>
+            <ol class="legend"><li><b>1</b><span>Click “Open Anyway”, then confirm with your password or Touch ID.</span></li></ol>
+            <figcaption>The button stays visible for about an hour after your attempt. If it is not there, open DevLighten once more.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <h4>You are ready</h4>
+          <p>DevLighten will open normally from now on. During the analysis, macOS may ask for access to some folders: if you refuse, they are simply skipped.</p>
+        </li>
+      </ol>
+    </div>
+
+    <div class="system" id="windows" role="tabpanel" aria-label="Windows">
+      <h3>Windows</h3>
+      <ol class="steps">
+        <li>
+          <h4>Download the installer</h4>
+          <p><a data-file="-setup.exe" href="https://github.com/rhenardM/DevLighten/releases/latest">Download the <code>-setup.exe</code> file</a>, for 64-bit Windows 10 or 11. If Edge hesitates, open the menu of the download and choose <strong>Keep</strong>.</p>
+        </li>
+        <li>
+          <h4>Windows shows a blue screen: continue anyway</h4>
+          <p>SmartScreen warns about any app that few people have downloaded yet.</p>
+          <figure class="shot">
+            <div class="redraw">
+              <div class="win" role="img" aria-label="First SmartScreen screen with the More info link.">
+                <strong>Windows protected your PC</strong>
+                Microsoft Defender SmartScreen prevented an unrecognized app from starting.
+                <u class="ring">More info<b>1</b></u>
+                <div><span>Don't run</span></div>
+              </div>
+              <div class="win" role="img" aria-label="Second SmartScreen screen with the Run anyway button.">
+                <strong>Windows protected your PC</strong>
+                App: devlighten-setup.exe<br>Publisher: Unknown publisher
+                <div><span class="ring">Run anyway<b>2</b></span><span>Don't run</span></div>
+              </div>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>First click “More info”.</span></li>
+              <li><b>2</b><span>The “Run anyway” button appears: click it.</span></li>
+            </ol>
+            <figcaption>Redrawn screens. The wording may vary with your version of Windows.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <h4>Follow the installer</h4>
+          <p>No administrator rights are needed. Start with the licence:</p>
+          <figure class="shot">
+            <div class="frame" style="--max:37rem">
+              <img src="../img/windows-licence.webp" width="598" height="464" loading="lazy" alt="Windows installer: licence agreement, with the accept option selected.">
+              <span class="mark" style="--x:6;--y:79;--w:56;--h:5.8"></span><span class="pin" style="--x:6;--y:79;--w:56;--h:5.8"><b>1</b></span>
+              <span class="mark" style="--x:71;--y:92;--w:13.6;--h:6.6"><b>2</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>Accept the licence.</span></li>
+              <li><b>2</b><span>Click Next (“Suivant”). Keep the suggested folder on the following screen.</span></li>
+            </ol>
+          </figure>
+        </li>
+        <li>
+          <h4>Choose the options, then install</h4>
+          <figure class="shot">
+            <div class="frame" style="--max:37rem">
+              <img src="../img/windows-options.webp" width="598" height="464" loading="lazy" alt="Windows installer: additional tasks.">
+              <span class="mark" style="--x:6.6;--y:30.6;--w:63.5;--h:10.6"></span><span class="pin" style="--x:6.6;--y:30.6;--w:63.5;--h:10.6"><b>1</b></span>
+              <span class="mark" style="--x:71;--y:92;--w:13.6;--h:6.6"><b>2</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>The first box adds the <code>devlighten</code> command to the terminal. The second creates a desktop icon.</span></li>
+              <li><b>2</b><span>Click Next, then Install.</span></li>
+            </ol>
+          </figure>
+        </li>
+        <li>
+          <h4>Open DevLighten</h4>
+          <figure class="shot">
+            <div class="frame" style="--max:37rem">
+              <img src="../img/windows-fin.webp" width="598" height="464" loading="lazy" alt="Windows installer: installation finished.">
+              <span class="mark" style="--x:35.8;--y:40.2;--w:22.8;--h:6"></span><span class="pin" style="--x:35.8;--y:40.2;--w:22.8;--h:6"><b>1</b></span>
+              <span class="mark" style="--x:71;--y:92;--w:13.6;--h:6.6"></span><span class="pin" style="--x:71;--y:92;--w:13.6;--h:6.6"><b>2</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>Leave this box ticked to open DevLighten right away.</span></li>
+              <li><b>2</b><span>Click Finish (“Terminer”).</span></li>
+            </ol>
+          </figure>
+          <p style="margin-top:1.6rem">Next time, you will find it in the Start menu. Here is the window once the analysis is done:</p>
+          <figure class="shot">
+            <div class="frame" style="--max:50rem">
+              <img src="../img/windows-liste.webp" width="860" height="563" loading="lazy" alt="DevLighten on Windows, with the list of folders found.">
+              <span class="mark" style="--x:84.3;--y:7.2;--w:13.8;--h:5.2"><b>1</b></span>
+              <span class="mark" style="--x:0.5;--y:17.6;--w:99;--h:22.4"></span><span class="pin" style="--x:0.5;--y:17.6;--w:99;--h:22.4"><b>2</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>Choose your whole home folder, or a single folder.</span></li>
+              <li><b>2</b><span>Already ticked: what is rebuilt automatically.</span></li>
+            </ol>
+            <figcaption>Screenshot cut off on the right, where the sizes and the Analyse button are. The button to the left of the folder menu switches the language.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <h4>If nothing opens</h4>
+          <p>Version 0.4.0 needs a graphics driver with OpenGL 2. It is often missing in a virtual machine or a remote desktop. On a PC, install the driver for your graphics card with Windows Update or from its manufacturer's site. Meanwhile, the <code>devlighten</code> command works in the terminal.</p>
+          <p style="margin-top:.8rem">To remove the app one day: <strong>Settings</strong>, then <strong>Apps</strong>.</p>
+        </li>
+      </ol>
+    </div>
+
+    <div class="system" id="linux" role="tabpanel" aria-label="Linux">
+      <h3>Linux</h3>
+      <ol class="steps">
+        <li>
+          <h4>Download and install</h4>
+          <p>On Ubuntu 24.04, Debian 13 or later, <a data-file=".deb" href="https://github.com/rhenardM/DevLighten/releases/latest">download the <code>.deb</code> file</a>, then open a terminal in the download folder:</p>
+          <pre data-copy><code>sudo apt install ./devlighten_*_amd64.deb</code></pre>
+          <figure class="shot">
+            <div class="frame" style="--max:50rem">
+              <img src="../img/linux-installation.webp" width="1020" height="521" loading="lazy" alt="Linux terminal: the package is installed, then version 0.4.0 is displayed.">
+              <span class="mark" style="--x:-0.6;--y:4.6;--w:66.4;--h:4.6"></span><span class="pin" style="--x:-0.6;--y:4.6;--w:66.4;--h:4.6"><b>1</b></span>
+              <span class="mark" style="--x:-0.6;--y:66.4;--w:51.6;--h:7.8"></span><span class="pin" style="--x:-0.6;--y:66.4;--w:51.6;--h:7.8"><b>2</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>The install command. Type your password, then press Enter if you are asked a question.</span></li>
+              <li><b>2</b><span><code>devlighten --version</code> answers: the installation worked.</span></li>
+            </ol>
+          </figure>
+        </li>
+        <li>
+          <h4>Open DevLighten</h4>
+          <p>It is in the applications menu, under Development or Accessories. You can also type <code>devlighten-gui</code>. Linux shows no warning.</p>
+          <figure class="shot">
+            <div class="frame" style="--max:38rem">
+              <img src="../img/linux-menu.webp" width="680" height="300" loading="lazy" alt="Applications menu open on DevLighten.">
+              <span class="mark" style="--x:29.2;--y:54.8;--w:18.4;--h:10.4"></span><span class="pin" style="--x:29.2;--y:54.8;--w:18.4;--h:10.4"><b>1</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>Click DevLighten. Its exact place depends on your desktop.</span></li>
+            </ol>
+          </figure>
+          <figure class="shot">
+            <div class="frame">
+              <img src="../img/linux-liste.webp" width="1360" height="860" loading="lazy" alt="DevLighten open on a Linux desktop, with the list of folders found.">
+              <span class="mark" style="--x:77.9;--y:15.4;--w:6;--h:3.6"></span><span class="pin" style="--x:77.9;--y:15.4;--w:6;--h:3.6"><b>1</b></span>
+              <span class="mark" style="--x:76.2;--y:84.3;--w:7.7;--h:3.6"></span><span class="pin" style="--x:76.2;--y:84.3;--w:7.7;--h:3.6"><b>2</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>“Analyse” starts the analysis.</span></li>
+              <li><b>2</b><span>“Delete…” removes what is ticked, after asking you.</span></li>
+            </ol>
+          </figure>
+        </li>
+        <li>
+          <h4>If the installation is refused</h4>
+          <p>The message “unmet dependencies” means your distribution is too old. “Permission denied” on another distribution is solved by making the files executable.</p>
+          <p style="margin-top:.8rem">For other distributions, <a data-file=".tar.gz" href="https://github.com/rhenardM/DevLighten/releases/latest">take the <code>.tar.gz</code> archive</a> and keep both programs in the same folder:</p>
+          <pre data-copy><code>tar xzf devlighten-*-linux-amd64.tar.gz
+cd devlighten-*/
+chmod +x devlighten devlighten-gui
+./devlighten-gui</code></pre>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="use">
+  <div class="wrap">
+    <h2>Clean up</h2>
+    <p>It works the same way on all three systems. The analysis alone deletes nothing.</p>
+    <ol class="steps">
+      <li>
+        <h4>Analyse, then look at the list</h4>
+        <figure class="shot">
+          <div class="frame">
+            <img class="round" src="../img/mac-liste.webp" width="1316" height="915" loading="lazy" alt="Result of the analysis on a Mac, with the three levels and the Delete button.">
+            <span class="mark" style="--x:89.4;--y:7;--w:10;--h:6"></span><span class="pin" style="--x:89.4;--y:7;--w:10;--h:6"><b>1</b></span>
+            <span class="mark" style="--x:.8;--y:15.6;--w:98.4;--h:18.2"></span><span class="pin" style="--x:.8;--y:15.6;--w:98.4;--h:18.2"><b>2</b></span>
+            <span class="mark" style="--x:.8;--y:36.6;--w:98.4;--h:10.8"></span><span class="pin" style="--x:.8;--y:36.6;--w:98.4;--h:10.8"><b>3</b></span>
+            <span class="mark stop" style="--x:.8;--y:50.2;--w:98.4;--h:10.6"></span><span class="pin stop" style="--x:.8;--y:50.2;--w:98.4;--h:10.6"><b>4</b></span>
+            <span class="mark" style="--x:87.3;--y:93.2;--w:12.1;--h:6"></span><span class="pin" style="--x:87.3;--y:93.2;--w:12.1;--h:6"><b>5</b></span>
+          </div>
+          <ol class="legend">
+            <li><b>1</b><span>“Analyse” starts the analysis. The menu beside it lets you choose a single folder.</span></li>
+            <li><b>2</b><span>Safe: already ticked. Under each folder is the command that rebuilds it.</span></li>
+            <li><b>3</b><span>To confirm: tick it only if you can reinstall.</span></li>
+            <li><b class="stop">4</b><span>Blocked: no box to tick, and the reason is written.</span></li>
+            <li><b>5</b><span>“Delete…” removes what is ticked, after one last question.</span></li>
+          </ol>
+        </figure>
+      </li>
+      <li>
+        <h4>Confirm</h4>
+        <p>Deletion is permanent: nothing goes through the Trash. Your APK, IPA, JAR and other deliverables are kept.</p>
+        <figure class="shot">
+          <div class="frame">
+            <img class="round" src="../img/mac-confirmation.webp" width="1316" height="915" loading="lazy" alt="Confirmation question: permanently delete 2 items?">
+            <span class="mark" style="--x:37.4;--y:39;--w:25.4;--h:15.4"></span><span class="pin" style="--x:37.4;--y:39;--w:25.4;--h:15.4"><b>1</b></span>
+            <span class="mark stop" style="--x:49.9;--y:55.8;--w:13;--h:5.6"></span><span class="pin stop" style="--x:49.9;--y:55.8;--w:13;--h:5.6"><b>2</b></span>
+          </div>
+          <ol class="legend">
+            <li><b>1</b><span>Check the number of items.</span></li>
+            <li><b class="stop">2</b><span>“Delete”: after this button, there is no going back.</span></li>
+          </ol>
+        </figure>
+      </li>
+      <li>
+        <h4>Read the result</h4>
+        <p>Every folder is listed. “Skipped” means it was in use at the last moment: close the program and try again.</p>
+          <figure class="shot">
+            <div class="frame">
+              <img src="../img/linux-resultat.webp" width="922" height="665" loading="lazy" alt="Result on Linux: 2.7 GB deleted, with the list of the two folders.">
+              <span class="mark" style="--x:19.2;--y:44.4;--w:61.4;--h:9.4"></span><span class="pin" style="--x:19.2;--y:44.4;--w:61.4;--h:9.4"><b>1</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>The space you got back, then the details.</span></li>
+            </ol>
+            <figcaption>The window is the same on Windows and Linux.</figcaption>
+          </figure>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="terminal">
+  <div class="wrap">
+    <h2>In the terminal</h2>
+    <p>The <code>devlighten</code> command does the same thing. Without <code>--apply</code>, it only simulates. On Windows and Linux, it is installed with the app.</p>
+    <dl class="cmds">
+      <div><dt>devlighten scan</dt><dd>Shows what takes up space. Deletes nothing.</dd></div>
+      <div><dt>devlighten scan ~/Projects --inactive 60</dt><dd>Only projects untouched for 60 days.</dd></div>
+      <div><dt>devlighten clean</dt><dd>Simulates the cleaning.</dd></div>
+      <div><dt>devlighten clean --apply</dt><dd>Deletes the “safe” folders, after asking you.</dd></div>
+      <div><dt>devlighten clean --confirm --apply</dt><dd>Also offers dependencies, one by one.</dd></div>
+      <div><dt>devlighten clean --docker --apply</dt><dd>Also empties the Docker build cache, never your images, containers or volumes.</dd></div>
+      <div><dt>devlighten history</dt><dd>Lists what was deleted, and when.</dd></div>
+      <div><dt>devlighten alert on</dt><dd>One reminder a week, on Mac only. Deletes nothing.</dd></div>
+    </dl>
+    <h3 style="margin-top:2.4rem">On a Mac</h3>
+    <p style="margin-top:.5rem">The command is inside the app. To call it by its name:</p>
+    <pre data-copy><code>sudo mkdir -p /usr/local/bin
+sudo ln -s /Applications/DevLighten.app/Contents/Resources/devlighten /usr/local/bin/devlighten</code></pre>
+    <h3 style="margin-top:2.4rem">Settings</h3>
+    <p style="margin-top:.5rem">Optional, in <code>~/.config/devlighten/config.toml</code>:</p>
+    <pre data-copy><code>lang = "en"
+exclude = ["~/Projects/important"]   # never analysed</code></pre>
+  </div>
+</section>
+
+<section id="questions">
+  <div class="wrap">
+    <h2>Frequently asked questions</h2>
+    <div class="faq">
+      <details><summary>Can I lose my code?</summary><p>DevLighten only targets generated folders, never those tracked by git. One exception to know about: if you edited files by hand in <code>node_modules</code> or <code>vendor</code>, those changes will be lost.</p></details>
+      <details><summary>How do I get a deleted folder back?</summary><p>Run the command shown under the folder, for example <code>npm ci</code> or <code>cargo build</code>. A private package that is no longer available cannot be reinstalled.</p></details>
+      <details><summary>Why is a folder blocked?</summary><p>The reason is written below it: a program is using it, git tracks it, or the lock file needed to reinstall the same versions is missing. Close the program or create that file, then run the analysis again.</p></details>
+      <details><summary>Why does my system say the publisher is unknown?</summary><p>Signing an app requires a paid certificate. The code is public, and every version includes a <code>SHA256SUMS.txt</code> file to check that your download is intact.</p></details>
+      <details><summary>Is my data sent over the Internet?</summary><p>No. The analysis runs on your computer.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>DevLighten, MIT licence</span>
+    <a href="https://github.com/rhenardM/DevLighten">Source code</a>
+    <a href="https://github.com/rhenardM/DevLighten/issues">Report a problem</a>
+    <a href="https://github.com/rhenardM/DevLighten/releases">All versions</a>
+  </div>
+</footer>
+</body>
+</html>
