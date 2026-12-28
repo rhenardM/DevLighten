@@ -2,6 +2,8 @@
 
 Trouve ce que tes projets de développement gaspillent sur ton disque, et ne supprime que ce qui peut être recréé.
 Pour macOS, Windows et Linux.
+
+**[Guide illustré](https://rhenardm.github.io/DevLighten/)** : installer, ouvrir malgré les avertissements, faire le ménage.
 [English version](README.md)
 
 ## Installer
