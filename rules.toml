@@ -1,0 +1,237 @@
+# Levels: "safe" (rebuilt automatically) or "confirm" (reinstall needed, network cost).
+# balai itself raises an item to "blocked" when it is in use, tracked by git, or cannot be
+# reinstalled identically.
+#
+# [[project]]: directory `dir` sitting next to one of `markers`.
+#   require      file that must exist inside the directory
+#   locks        lockfiles; without one of them the directory is blocked
+#   protect      extensions of deliverables: never deleted
+#   protect_skip subdirectories where those extensions are only intermediates
+# [[cache]]: fixed location, relative to the home directory.
+#   process      program names that use it
+#   java_main    Java class to look for in `java` processes
+
+[[project]]
+tech = "Rust"
+markers = ["Cargo.toml"]
+dir = "target"
+require = "CACHEDIR.TAG"
+level = "safe"
+rebuild = "cargo build"
+
+[[project]]
+tech = "Flutter"
+markers = ["pubspec.yaml"]
+dir = "build"
+level = "safe"
+protect = ["apk", "aab", "ipa", "dmg", "pkg"]
+protect_skip = ["intermediates"]
+rebuild = "flutter build"
+
+[[project]]
+tech = "Flutter"
+markers = ["pubspec.yaml"]
+dir = ".dart_tool"
+level = "safe"
+rebuild = "flutter pub get"
+
+[[project]]
+tech = "Gradle"
+markers = ["build.gradle", "build.gradle.kts"]
+dir = "build"
+level = "safe"
+protect = ["apk", "aab", "aar", "jar", "war"]
+protect_skip = ["intermediates", "tmp", "kotlin", "caches"]
+rebuild = "./gradlew build"
+
+[[project]]
+tech = "Maven"
+markers = ["pom.xml"]
+dir = "target"
+level = "safe"
+protect = ["jar", "war", "ear"]
+rebuild = "mvn package"
+
+[[project]]
+tech = "Next.js"
+markers = ["package.json"]
+dir = ".next"
+level = "safe"
+rebuild = "next build / next dev"
+
+[[project]]
+tech = "Nuxt"
+markers = ["package.json"]
+dir = ".nuxt"
+level = "safe"
+rebuild = "nuxt build / nuxt dev"
+
+[[project]]
+tech = "Angular"
+markers = ["angular.json"]
+dir = ".angular"
+level = "safe"
+rebuild = "ng build"
+
+[[project]]
+tech = "Turborepo"
+markers = ["package.json"]
+dir = ".turbo"
+level = "safe"
+rebuild = "turbo build"
+
+[[project]]
+tech = "Node"
+markers = ["package.json"]
+dir = "node_modules"
+level = "confirm"
+locks = ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"]
+rebuild = "npm ci / pnpm install / yarn install"
+
+[[project]]
+tech = "PHP"
+markers = ["composer.json"]
+dir = "vendor"
+level = "confirm"
+locks = ["composer.lock"]
+rebuild = "composer install"
+
+[[project]]
+tech = "CocoaPods"
+markers = ["Podfile"]
+dir = "Pods"
+level = "confirm"
+locks = ["Podfile.lock"]
+rebuild = "pod install"
+
+[[project]]
+tech = "Python"
+markers = ["pyproject.toml", "requirements.txt", "Pipfile"]
+dir = ".venv"
+require = "pyvenv.cfg"
+level = "confirm"
+locks = ["uv.lock", "poetry.lock", "pdm.lock", "Pipfile.lock", "requirements.txt"]
+rebuild = "uv sync / pip install -r requirements.txt"
+
+[[cache]]
+tech = "Gradle"
+path = ".gradle/caches"
+level = "safe"
+java_main = "GradleDaemon"
+rebuild = "auto"
+
+[[cache]]
+tech = "Xcode"
+path = "Library/Developer/Xcode/DerivedData"
+level = "safe"
+process = ["Xcode", "xcodebuild"]
+rebuild = "auto"
+
+[[cache]]
+tech = "SwiftPM"
+path = "Library/Caches/org.swift.swiftpm"
+level = "safe"
+process = ["Xcode", "xcodebuild", "swift"]
+rebuild = "auto"
+
+[[cache]]
+tech = "CocoaPods"
+path = "Library/Caches/CocoaPods"
+level = "safe"
+process = ["pod"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Homebrew"
+path = "Library/Caches/Homebrew"
+level = "safe"
+process = ["brew", "brew.sh", "brew.rb"]
+rebuild = "auto"
+
+[[cache]]
+tech = "npm"
+path = ".npm/_cacache"
+level = "safe"
+process = ["npm", "npx", "npm-cli.js", "npx-cli.js"]
+rebuild = "auto"
+
+[[cache]]
+tech = "pnpm"
+path = "Library/Caches/pnpm"
+level = "safe"
+process = ["pnpm", "pnpm.cjs"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Yarn"
+path = "Library/Caches/Yarn"
+level = "safe"
+process = ["yarn", "yarn.js"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Composer"
+path = "Library/Caches/composer"
+level = "safe"
+process = ["composer", "composer.phar"]
+rebuild = "auto"
+
+[[cache]]
+tech = "pip"
+path = "Library/Caches/pip"
+level = "safe"
+process = ["pip", "pip3"]
+rebuild = "auto"
+
+[[cache]]
+tech = "uv"
+path = ".cache/uv"
+level = "safe"
+process = ["uv"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Go"
+path = "Library/Caches/go-build"
+level = "safe"
+process = ["go"]
+rebuild = "auto"
+
+[[cache]]
+tech = "JetBrains"
+path = "Library/Caches/JetBrains"
+level = "safe"
+process = ["phpstorm", "idea", "webstorm", "pycharm", "goland", "rustrover", "clion", "rider", "datagrip", "rubymine"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Playwright"
+path = "Library/Caches/ms-playwright"
+level = "confirm"
+rebuild = "npx playwright install"
+
+[[cache]]
+tech = "Puppeteer"
+path = ".cache/puppeteer"
+level = "confirm"
+rebuild = "npx puppeteer browsers install"
+
+[[cache]]
+tech = "Chrome"
+path = "Library/Caches/Google/Chrome"
+level = "safe"
+process = ["Google Chrome"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Slack"
+path = "Library/Application Support/Slack/Cache"
+level = "safe"
+process = ["Slack"]
+rebuild = "auto"
+
+[[cache]]
+tech = "VS Code"
+path = "Library/Application Support/Code/CachedExtensionVSIXs"
+level = "safe"
+rebuild = "auto"
