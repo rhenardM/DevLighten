@@ -1,10 +1,8 @@
 //! What the system knows: running processes, open files, git, Docker, free space.
+use crate::platform::{self, Snapshot};
 use crate::t;
 use std::{
-    collections::{BTreeMap, HashMap},
-    ffi::OsString,
     io::{self, Read},
-    os::unix::ffi::{OsStrExt, OsStringExt},
     path::{Path, PathBuf},
     process::{Command, Stdio},
     time::{Duration, Instant},
@@ -12,8 +10,8 @@ use std::{
 
 type Output = (Option<i32>, Vec<u8>);
 
-/// Runs a command and gives up after `limit`, so a frozen Docker cannot freeze balai.
-fn output(cmd: &mut Command, limit: Duration) -> io::Result<Output> {
+/// Runs a command and gives up after `limit`, so a frozen Docker cannot freeze DevLighten.
+pub fn output(cmd: &mut Command, limit: Duration) -> io::Result<Output> {
     let mut child = cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
     let mut pipe = child.stdout.take().expect("stdout is piped");
     let reader = std::thread::spawn(move || {
@@ -37,81 +35,72 @@ fn output(cmd: &mut Command, limit: Duration) -> io::Result<Output> {
 
 /// Apps started from the Finder or launchd get a minimal PATH, without Docker's directory.
 fn docker(args: &[&str], limit: Duration) -> io::Result<Output> {
-    let mut path = std::env::var_os("PATH").unwrap_or_default();
-    path.push(":/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin");
-    let program =
-        std::env::split_paths(&path).map(|d| d.join("docker")).find(|p| p.is_file()).ok_or(io::ErrorKind::NotFound)?;
-    output(Command::new(program).args(args).env("PATH", &path), limit)
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let dirs = std::env::split_paths(&path).chain(platform::DOCKER_DIRS.iter().map(PathBuf::from)).collect::<Vec<_>>();
+    let name = format!("docker{}", std::env::consts::EXE_SUFFIX);
+    let program = dirs.iter().map(|d| d.join(&name)).find(|p| p.is_file()).ok_or(io::ErrorKind::NotFound)?;
+    let path = std::env::join_paths(&dirs).map_err(io::Error::other)?;
+    output(Command::new(program).args(args).env("PATH", path), limit)
 }
 
-const SECONDS: Duration = Duration::from_secs(1);
+pub const SECONDS: Duration = Duration::from_secs(1);
 /// An idle terminal sitting in a project does not mean the project is in use.
-const SHELLS: &[&str] = &["zsh", "bash", "sh", "fish", "login", "tmux", "screen"];
+const SHELLS: &[&str] = &[
+    "zsh",
+    "bash",
+    "sh",
+    "fish",
+    "login",
+    "tmux",
+    "screen",
+    "tmux: server",
+    "powershell",
+    "pwsh",
+    "cmd",
+    "conhost",
+    "OpenConsole",
+    "WindowsTerminal",
+    "explorer",
+];
 const INTERPRETERS: &[&str] = &["node", "ruby", "bash", "sh", "python", "python3", "php", "bun"];
 
 #[derive(Default)]
-struct Process {
-    name: String,
-    args: String,
-    cwd: Option<PathBuf>,
-}
-
-#[derive(Default)]
 pub struct Usage {
-    processes: HashMap<u32, Process>,
-    /// Open file → process. Sorted, so everything under a directory is one range.
-    open: BTreeMap<Vec<u8>, u32>,
+    system: Snapshot,
     /// (container, host directory)
     mounts: Vec<(String, PathBuf)>,
+}
+
+/// Windows paths are not case-sensitive.
+fn fold(path: &Path) -> PathBuf {
+    if cfg!(windows) {
+        path.to_string_lossy().to_lowercase().into()
+    } else {
+        path.to_path_buf()
+    }
+}
+
+/// "node.exe" → "node", "/usr/bin/node" → "node"
+fn program_name(s: &str) -> &str {
+    let base = s.rsplit(['/', '\\']).next().unwrap_or(s);
+    base.strip_suffix(".exe").unwrap_or(base)
 }
 
 impl Usage {
     /// `None` when usage cannot be determined: callers must then refuse to delete.
     pub fn snapshot() -> Option<Self> {
-        let mut usage = Self::default();
-        let mut args = ps("pid=,args=")?;
-        for (pid, comm) in ps("pid=,comm=")? {
-            let name = comm.rsplit('/').next().unwrap_or(&comm).trim_start_matches('-').to_string();
-            let args = args.remove(&pid).unwrap_or_default();
-            usage.processes.insert(pid, Process { name, args, cwd: None });
+        let mut system = platform::snapshot()?;
+        // Seeing itself proves that the list works; DevLighten's own directory must not count.
+        system.processes.get_mut(&std::process::id())?.cwd.take()?;
+        for p in system.processes.values_mut() {
+            p.cwd = p.cwd.as_deref().map(fold);
         }
-        // lsof exits with 1 on harmless warnings: judge it on its output instead.
-        let mut lsof = Command::new("/usr/sbin/lsof");
-        lsof.current_dir("/").args(["-w", "-n", "-P", "-F", "pfn"]);
-        let (_, out) = output(&mut lsof, 30 * SECONDS).ok()?;
-        usage.parse_lsof(&out);
-        let me = std::process::id();
-        usage.processes.get(&me)?.cwd.as_ref()?;
-        usage.processes.get_mut(&me)?.cwd = None;
-        usage.mounts = docker_mounts()?;
-        Some(usage)
-    }
-
-    fn parse_lsof(&mut self, out: &[u8]) {
-        let (mut pid, mut fd) = (0, Vec::new());
-        for line in out.split(|b| *b == b'\n').filter(|l| !l.is_empty()) {
-            let (kind, value) = (line[0], &line[1..]);
-            match kind {
-                b'p' => pid = std::str::from_utf8(value).ok().and_then(|v| v.parse().ok()).unwrap_or(0),
-                b'f' => fd = value.to_vec(),
-                b'n' if value.starts_with(b"/") => {
-                    let mut path = unescape(value);
-                    if path.starts_with(b"/System/Volumes/Data/") {
-                        path.drain(.."/System/Volumes/Data".len());
-                    }
-                    if fd == b"cwd" {
-                        self.processes.entry(pid).or_default().cwd = Some(OsString::from_vec(path).into());
-                    } else {
-                        self.open.insert(path, pid);
-                    }
-                }
-                _ => {}
-            }
-        }
+        let mounts = docker_mounts()?.into_iter().map(|(c, m)| (c, fold(&m))).collect();
+        Some(Self { system, mounts })
     }
 
     fn name(&self, pid: u32) -> String {
-        match self.processes.get(&pid) {
+        match self.system.processes.get(&pid) {
             Some(p) if p.name.starts_with("com.apple.Virtualization") => {
                 t!("a virtual machine such as Docker (pid {})", "une machine virtuelle comme Docker (pid {})", pid)
             }
@@ -122,19 +111,21 @@ impl Usage {
 
     /// Who uses this directory? `project` is (project directory, repository root).
     pub fn user_of(&self, dir: &Path, project: Option<(&Path, &Path)>) -> Option<String> {
-        let mut prefix = dir.as_os_str().as_bytes().to_vec();
-        if let Some(pid) = self.open.get(&prefix) {
+        let mut prefix = dir.as_os_str().as_encoded_bytes().to_vec();
+        if let Some(pid) = self.system.open.get(&prefix) {
             return Some(self.name(*pid));
         }
-        prefix.push(b'/');
-        if let Some((path, pid)) = self.open.range(prefix.clone()..).next() {
+        prefix.push(std::path::MAIN_SEPARATOR as u8);
+        if let Some((path, pid)) = self.system.open.range(prefix.clone()..).next() {
             if path.starts_with(&prefix) {
                 return Some(self.name(*pid));
             }
         }
-        for (pid, p) in &self.processes {
+        let dir = &fold(dir);
+        let project = project.map(|(project, repo)| (fold(project), fold(repo)));
+        for (pid, p) in &self.system.processes {
             let Some(cwd) = &p.cwd else { continue };
-            let works_here = project.is_some_and(|(project, repo)| {
+            let works_here = project.as_ref().is_some_and(|(project, repo)| {
                 // Started in the project, or above it but inside the same repository (monorepo).
                 cwd.starts_with(project) || (project.starts_with(cwd) && cwd.starts_with(repo))
             });
@@ -151,53 +142,26 @@ impl Usage {
     /// Looks for programs by exact name. A shell that merely *mentions* "GradleDaemon" in its
     /// command line is not a Gradle daemon.
     pub fn running(&self, names: &[String], java_main: Option<&str>) -> Option<String> {
-        let wanted = |s: &str| {
-            let base = s.rsplit('/').next().unwrap_or(s);
-            names.iter().any(|n| n == base)
-        };
-        self.processes
+        let wanted = |s: &str| names.iter().any(|n| n == program_name(s));
+        self.system
+            .processes
             .iter()
             .find(|(_, p)| {
-                if names.contains(&p.name) || (p.name == "java" && java_main.is_some_and(|m| p.args.contains(m))) {
+                if names.contains(&p.name)
+                    || (p.name == "java" && java_main.is_some_and(|m| p.args.iter().any(|a| a.contains(m))))
+                {
                     return true;
                 }
                 // `npm` renames itself; `brew` and others run through an interpreter.
-                let mut words = p.args.split_whitespace();
+                let mut words = p.args.iter().map(String::as_str);
                 let first = words.next().unwrap_or("");
-                let exe = first.rsplit('/').next().unwrap_or("");
                 wanted(first)
-                    || (INTERPRETERS.contains(&exe)
-                        && !p.args.contains(" -c ")
+                    || (INTERPRETERS.contains(&program_name(first))
+                        && !p.args.iter().any(|a| a == "-c")
                         && words.find(|w| !w.starts_with('-')).is_some_and(wanted))
             })
             .map(|(pid, _)| self.name(*pid))
     }
-}
-
-/// lsof writes non-ASCII bytes as `\xNN`.
-fn unescape(s: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(s.len());
-    let mut i = 0;
-    while i < s.len() {
-        let hex = s.get(i..i + 4).filter(|h| h.starts_with(b"\\x"));
-        let byte = hex.and_then(|h| u8::from_str_radix(std::str::from_utf8(&h[2..]).ok()?, 16).ok());
-        out.push(byte.unwrap_or(s[i]));
-        i += if byte.is_some() { 4 } else { 1 };
-    }
-    out
-}
-
-fn ps(columns: &str) -> Option<HashMap<u32, String>> {
-    let (code, out) = output(Command::new("/bin/ps").args(["-axo", columns]), 10 * SECONDS).ok()?;
-    (code == Some(0)).then(|| {
-        String::from_utf8_lossy(&out)
-            .lines()
-            .filter_map(|l| {
-                let (pid, rest) = l.trim_start().split_once(' ')?;
-                Some((pid.parse().ok()?, rest.trim().to_string()))
-            })
-            .collect()
-    })
 }
 
 #[derive(Debug, PartialEq)]
@@ -242,10 +206,17 @@ fn docker_mounts() -> Option<Vec<(String, PathBuf)>> {
     let rows = lines(&args)?;
     let mounts = rows.iter().filter_map(|l| {
         let (name, path) = l.split_once('\t')?;
-        let path = path.strip_prefix("/host_mnt").unwrap_or(path);
-        Some((name.trim_start_matches('/').to_string(), path.into()))
+        Some((name.trim_start_matches('/').to_string(), host_path(path)))
     });
     Some(mounts.collect())
+}
+
+/// Docker Desktop reports `/host_mnt/…` on macOS and `/run/desktop/mnt/host/c/…` on Windows.
+fn host_path(path: &str) -> PathBuf {
+    if let Some((drive, rest)) = path.strip_prefix("/run/desktop/mnt/host/").and_then(|p| p.split_once('/')) {
+        return format!("{drive}:\\{}", rest.replace('/', "\\")).into();
+    }
+    path.strip_prefix("/host_mnt").unwrap_or(path).into()
 }
 
 /// Rows of `docker system df`: (type, size, reclaimable).
@@ -288,15 +259,6 @@ fn pruned(text: &str) -> u64 {
     total.and_then(|l| l.split_whitespace().last()).map_or(0, parse_docker_size)
 }
 
-/// (total, free) bytes of the volume holding `path`.
-pub fn disk(path: &Path) -> Option<(u64, u64)> {
-    let (_, out) = output(Command::new("/bin/df").arg("-k").arg(path), 10 * SECONDS).ok()?;
-    let text = String::from_utf8_lossy(&out).into_owned();
-    let mut columns = text.lines().nth(1)?.split_whitespace().skip(1).map(|c| c.parse::<u64>().map(|k| k * 1024));
-    let total = columns.next()?.ok()?;
-    Some((total, columns.nth(1)?.ok()?))
-}
-
 pub fn run_ok(program: &str, args: &[&str]) -> bool {
     matches!(output(Command::new(program).args(args), 10 * SECONDS), Ok((Some(0), _)))
 }
@@ -307,18 +269,20 @@ pub fn user_id() -> Option<String> {
 }
 
 pub fn is_root() -> bool {
-    user_id().is_none_or(|id| id == "0")
+    !cfg!(windows) && user_id().is_none_or(|id| id == "0")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::platform::Process;
 
     fn usage(list: &[(&str, &str, &str)]) -> Usage {
         let mut u = Usage::default();
         for (i, (name, args, cwd)) in list.iter().enumerate() {
             let cwd = (!cwd.is_empty()).then(|| cwd.into());
-            u.processes.insert(i as u32 + 1, Process { name: name.to_string(), args: args.to_string(), cwd });
+            let args = args.split_whitespace().map(str::to_string).collect();
+            u.system.processes.insert(i as u32 + 1, Process { name: name.to_string(), args, cwd });
         }
         u
     }
@@ -334,7 +298,12 @@ mod tests {
     #[test]
     fn tools_behind_an_interpreter_are_found() {
         let npm = ["npm".to_string()];
-        for args in ["npm install express", "node /opt/homebrew/bin/npm ci", "/usr/bin/node --no-warnings /x/npm i"] {
+        for args in [
+            "npm install express",
+            "C:\\n\\node.exe C:\\n\\npm",
+            "node /opt/homebrew/bin/npm ci",
+            "/usr/bin/node --no-warnings /x/npm i",
+        ] {
             assert!(usage(&[("node", args, "")]).running(&npm, None).is_some(), "{args}");
         }
         assert_eq!(usage(&[("node", "node server.js npm", "")]).running(&npm, None), None);
@@ -356,11 +325,19 @@ mod tests {
     }
 
     #[test]
-    fn open_files_are_parsed_and_matched() {
+    fn open_files_mark_the_directory_in_use() {
         let mut u = usage(&[("node", "", "")]);
-        u.parse_lsof(b"p1\nfcwd\nn/\nf12\nn/System/Volumes/Data/r/\\xc3\\xa9t\\xc3\\xa9/target/a\n");
-        assert!(u.user_of(Path::new("/r/été/target"), None).is_some());
-        assert!(u.user_of(Path::new("/r/été/targ"), None).is_none());
+        let dir = Path::new("r").join("été");
+        u.system.open.insert(dir.join("target").join("a").as_os_str().as_encoded_bytes().to_vec(), 1);
+        assert!(u.user_of(&dir.join("target"), None).is_some());
+        assert!(u.user_of(&dir.join("targ"), None).is_none());
+    }
+
+    #[test]
+    fn docker_host_paths() {
+        assert_eq!(host_path("/host_mnt/Users/x"), Path::new("/Users/x"));
+        assert_eq!(host_path("/run/desktop/mnt/host/c/Users/x"), Path::new("c:\\Users\\x"));
+        assert_eq!(host_path("/home/x"), Path::new("/home/x"));
     }
 
     #[test]
@@ -382,7 +359,9 @@ mod tests {
     #[test]
     fn a_frozen_command_is_abandoned() {
         let start = Instant::now();
-        assert!(output(Command::new("sleep").arg("20"), Duration::from_millis(100)).is_err());
+        let mut slow = if cfg!(windows) { Command::new("ping") } else { Command::new("sleep") };
+        slow.args(if cfg!(windows) { &["-n", "20", "127.0.0.1"][..] } else { &["20"] });
+        assert!(output(&mut slow, Duration::from_millis(100)).is_err());
         assert!(start.elapsed() < 5 * SECONDS);
     }
 }

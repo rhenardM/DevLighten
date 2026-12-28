@@ -1,5 +1,5 @@
 # Levels: "safe" (rebuilt automatically) or "confirm" (reinstall needed, network cost).
-# balai itself raises an item to "blocked" when it is in use, tracked by git, or cannot be
+# DevLighten itself raises an item to "blocked" when it is in use, tracked by git, or cannot be
 # reinstalled identically.
 #
 # [[project]]: directory `dir` sitting next to one of `markers`.
@@ -8,6 +8,7 @@
 #   protect      extensions of deliverables: never deleted
 #   protect_skip subdirectories where those extensions are only intermediates
 # [[cache]]: fixed location, relative to the home directory.
+#   os           "macos", "linux", "windows"; all of them if absent
 #   process      program names that use it
 #   java_main    Java class to look for in `java` processes
 
@@ -122,6 +123,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "Xcode"
+os = ["macos"]
 path = "Library/Developer/Xcode/DerivedData"
 level = "safe"
 process = ["Xcode", "xcodebuild"]
@@ -129,6 +131,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "SwiftPM"
+os = ["macos"]
 path = "Library/Caches/org.swift.swiftpm"
 level = "safe"
 process = ["Xcode", "xcodebuild", "swift"]
@@ -136,6 +139,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "CocoaPods"
+os = ["macos"]
 path = "Library/Caches/CocoaPods"
 level = "safe"
 process = ["pod"]
@@ -143,6 +147,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "Homebrew"
+os = ["macos"]
 path = "Library/Caches/Homebrew"
 level = "safe"
 process = ["brew", "brew.sh", "brew.rb"]
@@ -150,6 +155,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "npm"
+os = ["macos", "linux"]
 path = ".npm/_cacache"
 level = "safe"
 process = ["npm", "npx", "npm-cli.js", "npx-cli.js"]
@@ -157,6 +163,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "pnpm"
+os = ["macos"]
 path = "Library/Caches/pnpm"
 level = "safe"
 process = ["pnpm", "pnpm.cjs"]
@@ -164,6 +171,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "Yarn"
+os = ["macos"]
 path = "Library/Caches/Yarn"
 level = "safe"
 process = ["yarn", "yarn.js"]
@@ -171,6 +179,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "Composer"
+os = ["macos"]
 path = "Library/Caches/composer"
 level = "safe"
 process = ["composer", "composer.phar"]
@@ -178,6 +187,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "pip"
+os = ["macos"]
 path = "Library/Caches/pip"
 level = "safe"
 process = ["pip", "pip3"]
@@ -185,6 +195,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "uv"
+os = ["macos", "linux"]
 path = ".cache/uv"
 level = "safe"
 process = ["uv"]
@@ -192,6 +203,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "Go"
+os = ["macos"]
 path = "Library/Caches/go-build"
 level = "safe"
 process = ["go"]
@@ -199,6 +211,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "JetBrains"
+os = ["macos"]
 path = "Library/Caches/JetBrains"
 level = "safe"
 process = ["phpstorm", "idea", "webstorm", "pycharm", "goland", "rustrover", "clion", "rider", "datagrip", "rubymine"]
@@ -206,6 +219,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "Playwright"
+os = ["macos"]
 path = "Library/Caches/ms-playwright"
 level = "confirm"
 rebuild = "npx playwright install"
@@ -218,6 +232,7 @@ rebuild = "npx puppeteer browsers install"
 
 [[cache]]
 tech = "Chrome"
+os = ["macos"]
 path = "Library/Caches/Google/Chrome"
 level = "safe"
 process = ["Google Chrome"]
@@ -225,6 +240,7 @@ rebuild = "auto"
 
 [[cache]]
 tech = "Slack"
+os = ["macos"]
 path = "Library/Application Support/Slack/Cache"
 level = "safe"
 process = ["Slack"]
@@ -232,6 +248,153 @@ rebuild = "auto"
 
 [[cache]]
 tech = "VS Code"
+os = ["macos"]
 path = "Library/Application Support/Code/CachedExtensionVSIXs"
 level = "safe"
 rebuild = "auto"
+
+# Linux
+
+[[cache]]
+tech = "pnpm"
+os = ["linux"]
+path = ".cache/pnpm"
+level = "safe"
+process = ["pnpm", "pnpm.cjs"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Yarn"
+os = ["linux"]
+path = ".cache/yarn"
+level = "safe"
+process = ["yarn", "yarn.js"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Composer"
+os = ["linux"]
+path = ".cache/composer"
+level = "safe"
+process = ["composer", "composer.phar"]
+rebuild = "auto"
+
+[[cache]]
+tech = "pip"
+os = ["linux"]
+path = ".cache/pip"
+level = "safe"
+process = ["pip", "pip3"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Go"
+os = ["linux"]
+path = ".cache/go-build"
+level = "safe"
+process = ["go"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Chrome"
+os = ["linux"]
+path = ".cache/google-chrome"
+level = "safe"
+process = ["chrome"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Slack"
+os = ["linux"]
+path = ".config/Slack/Cache"
+level = "safe"
+process = ["slack"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Playwright"
+os = ["linux"]
+path = ".cache/ms-playwright"
+level = "confirm"
+rebuild = "npx playwright install"
+
+# Windows
+
+[[cache]]
+tech = "npm"
+os = ["windows"]
+path = "AppData/Local/npm-cache/_cacache"
+level = "safe"
+process = ["npm", "npx", "npm-cli.js", "npx-cli.js"]
+rebuild = "auto"
+
+[[cache]]
+tech = "pnpm"
+os = ["windows"]
+path = "AppData/Local/pnpm-cache"
+level = "safe"
+process = ["pnpm", "pnpm.cjs"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Yarn"
+os = ["windows"]
+path = "AppData/Local/Yarn/Cache"
+level = "safe"
+process = ["yarn", "yarn.js"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Composer"
+os = ["windows"]
+path = "AppData/Local/Composer"
+level = "safe"
+process = ["composer", "composer.phar"]
+rebuild = "auto"
+
+[[cache]]
+tech = "pip"
+os = ["windows"]
+path = "AppData/Local/pip/Cache"
+level = "safe"
+process = ["pip", "pip3"]
+rebuild = "auto"
+
+[[cache]]
+tech = "uv"
+os = ["windows"]
+path = "AppData/Local/uv/cache"
+level = "safe"
+process = ["uv"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Go"
+os = ["windows"]
+path = "AppData/Local/go-build"
+level = "safe"
+process = ["go"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Chrome"
+os = ["windows"]
+path = "AppData/Local/Google/Chrome/User Data/Default/Cache"
+level = "safe"
+process = ["chrome"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Slack"
+os = ["windows"]
+path = "AppData/Roaming/Slack/Cache"
+level = "safe"
+process = ["slack"]
+rebuild = "auto"
+
+[[cache]]
+tech = "Playwright"
+os = ["windows"]
+path = "AppData/Local/ms-playwright"
+level = "confirm"
+rebuild = "npx playwright install"

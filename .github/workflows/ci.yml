@@ -1,15 +1,134 @@
+# Push on main: tests on the three systems, then installers published as the "test" pre-release.
+# Tag vX.Y.Z on a commit of main: same, then the PRODUCTION release, shown as "Latest".
+# Pull request: tests only.
 name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
-    runs-on: macos-latest
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets --locked -- -D warnings
-      - run: cargo test --locked
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The tag must be on main and match the version in Cargo.toml
+        if: github.ref_type == 'tag' && runner.os == 'Linux'
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::tag $GITHUB_REF_NAME, but Cargo.toml says $version"; exit 1; }
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  package:
+    name: Installer (${{ matrix.name }})
+    needs: test
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos, os: macos-latest }
+          - { name: linux, os: ubuntu-24.04 }
+          - { name: windows, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build (macOS)
+        if: matrix.name == 'macos'
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          UNIVERSAL=1 scripts/make-app.sh
+      - name: Try the installer (macOS)
+        if: matrix.name == 'macos'
+        run: |
+          mkdir "$RUNNER_TEMP/dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" dist/*.dmg
+          "$RUNNER_TEMP/dmg/DevLighten.app/Contents/Resources/devlighten" scan .
+          hdiutil detach "$RUNNER_TEMP/dmg"
+
+      - name: Build (Linux)
+        if: matrix.name == 'linux'
+        run: scripts/make-linux.sh
+      - name: Try the installer (Linux)
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./dist/*.deb
+          devlighten scan .
+
+      - name: Build (Windows)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          scripts/make-windows.ps1
+      - name: Try the installer (Windows)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          $setup = (Get-Item dist\*-setup.exe).FullName
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/DIR=$env:RUNNER_TEMP\devlighten" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+          & "$env:RUNNER_TEMP\devlighten\devlighten.exe" scan .
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: devlighten-${{ matrix.name }}
+          path: |
+            dist/*.dmg
+            dist/*.deb
+            dist/*.tar.gz
+            dist/*-setup.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish
+    needs: package
+    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - run: cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Test version (replaces the previous one)
+        if: github.ref_type == 'branch'
+        run: |
+          if gh release view test > /dev/null 2>&1; then gh release delete test --cleanup-tag --yes; fi
+          gh release create test dist/* --prerelease --target "$GITHUB_SHA" \
+            --title "Test version (${GITHUB_SHA::7})" \
+            --notes "Built from the latest commit of main. It may be unstable: prefer the latest production version when there is one."
+      - name: Production version
+        if: github.ref_type == 'tag'
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --latest --generate-notes --title "DevLighten $GITHUB_REF_NAME"

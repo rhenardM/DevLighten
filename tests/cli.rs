@@ -14,7 +14,7 @@ impl Sandbox {
     fn new() -> Self {
         let tmp = tempfile::tempdir().unwrap();
         // Accent and space on purpose.
-        let home = tmp.path().canonicalize().unwrap().join("été home");
+        let home = dunce::canonicalize(tmp.path()).unwrap().join("été home");
         fs::create_dir(&home).unwrap();
         Self { _tmp: tmp, home }
     }
@@ -56,12 +56,13 @@ impl Sandbox {
         self.home.join("web/node_modules")
     }
 
-    fn balai(&self, args: &[&str]) -> (bool, String) {
-        let out = Command::new(env!("CARGO_BIN_EXE_balai"))
+    fn devlighten(&self, args: &[&str]) -> (bool, String) {
+        let out = Command::new(env!("CARGO_BIN_EXE_devlighten"))
             .args(args)
             .current_dir("/")
             .env("HOME", &self.home)
-            .env("BALAI_LANG", "en")
+            .env("USERPROFILE", &self.home)
+            .env("DEVLIGHTEN_LANG", "en")
             .stdin(Stdio::null())
             .output()
             .unwrap();
@@ -70,17 +71,23 @@ impl Sandbox {
     }
 
     fn scan(&self) -> serde_json::Value {
-        let (ok, text) = self.balai(&["scan", "--json", "--min-size", "0"]);
+        let (ok, text) = self.devlighten(&["scan", "--json", "--min-size", "0"]);
         assert!(ok, "{text}");
         serde_json::from_str::<serde_json::Value>(&text).unwrap()["items"].take()
     }
 
     fn apply(&self, extra: &[&str]) -> String {
         let args = [&["clean", "--apply", "--yes", "--min-size", "0"], extra].concat();
-        let (ok, text) = self.balai(&args);
+        let (ok, text) = self.devlighten(&args);
         assert!(ok, "{text}");
         text
     }
+}
+
+fn sleeper() -> Command {
+    let mut c = Command::new(if cfg!(windows) { "ping" } else { "sleep" });
+    c.args(if cfg!(windows) { &["-n", "60", "127.0.0.1"][..] } else { &["60"] }).stdout(Stdio::null());
+    c
 }
 
 fn level(v: &serde_json::Value) -> &str {
@@ -92,7 +99,7 @@ fn level(v: &serde_json::Value) -> &str {
 fn simulation_deletes_nothing() {
     let s = Sandbox::new();
     let target = s.rust();
-    let (ok, text) = s.balai(&["clean", "--min-size", "0"]);
+    let (ok, text) = s.devlighten(&["clean", "--min-size", "0"]);
     assert!(ok && text.contains("Simulation"), "{text}");
     assert!(target.join("debug/big").exists());
 }
@@ -101,7 +108,7 @@ fn simulation_deletes_nothing() {
 fn apply_without_terminal_or_yes_is_refused() {
     let s = Sandbox::new();
     let target = s.rust();
-    assert!(!s.balai(&["clean", "--apply", "--min-size", "0"]).0);
+    assert!(!s.devlighten(&["clean", "--apply", "--min-size", "0"]).0);
     assert!(target.exists());
 }
 
@@ -112,10 +119,11 @@ fn apply_removes_target_keeps_sources_and_logs() {
     s.apply(&[]);
     assert!(!target.exists());
     assert!(s.home.join("app/src/main.rs").exists());
-    assert!(s.balai(&["history"]).1.contains("app/target"));
+    assert!(s.devlighten(&["history"]).1.contains("target"));
 }
 
 #[test]
+#[cfg(unix)]
 fn hard_links_count_once() {
     let s = Sandbox::new();
     let target = s.rust();
@@ -137,7 +145,7 @@ fn tracked_files_block() {
 fn directory_in_use_blocks() {
     let s = Sandbox::new();
     let target = s.rust();
-    let mut server = Command::new("sleep").arg("60").current_dir(s.home.join("app")).spawn().unwrap();
+    let mut server = sleeper().current_dir(s.home.join("app")).spawn().unwrap();
     let text = s.apply(&["--confirm"]);
     let kept = target.exists();
     server.kill().unwrap();
@@ -194,6 +202,7 @@ fn deliverables_survive() {
 }
 
 #[test]
+#[cfg(unix)]
 fn link_targets_survive() {
     let s = Sandbox::new();
     let modules = s.node(true);
@@ -205,6 +214,7 @@ fn link_targets_survive() {
 }
 
 #[test]
+#[cfg(unix)]
 fn a_cache_behind_a_link_is_ignored() {
     let s = Sandbox::new();
     let precious = s.write("precious/file", 10);
@@ -236,13 +246,13 @@ fn lookalike_directories_are_ignored() {
 fn exclusions_are_respected_and_typos_reported() {
     let s = Sandbox::new();
     let target = s.rust();
-    s.write(".config/balai/config.toml", 0);
-    let config = s.home.join(".config/balai/config.toml");
+    s.write(".config/devlighten/config.toml", 0);
+    let config = s.home.join(".config/devlighten/config.toml");
     fs::write(&config, "exclude = ['~/app']").unwrap();
     s.apply(&["--confirm"]);
     assert!(target.exists());
     fs::write(&config, "exclude = ['~/ap']").unwrap();
-    assert!(!s.balai(&["clean", "--apply", "--yes"]).0);
+    assert!(!s.devlighten(&["clean", "--apply", "--yes"]).0);
     fs::write(&config, "exclude = ['~/app/target/debug/big']").unwrap();
     s.apply(&["--confirm"]);
     assert!(target.exists(), "excluded path inside the directory");
@@ -255,7 +265,7 @@ fn filters_apply_to_clean() {
     s.apply(&["--inactive", "30"]);
     s.apply(&["--tech", "gradle"]);
     assert!(target.exists());
-    assert!(!s.balai(&["scan", "--tech", "cobol"]).0);
+    assert!(!s.devlighten(&["scan", "--tech", "cobol"]).0);
     assert!(Path::new(&target).exists());
 }
 
@@ -264,7 +274,7 @@ fn json_mode_only_touches_the_selection() {
     let s = Sandbox::new();
     let (target, modules) = (s.rust(), s.node(true));
     let json = |extra: &[&str]| {
-        let (_, text) = s.balai(&[&["clean", "--apply", "--yes", "--json"], extra].concat());
+        let (_, text) = s.devlighten(&[&["clean", "--apply", "--yes", "--json"], extra].concat());
         text.lines().map(|l| serde_json::from_str(l).unwrap()).collect::<Vec<serde_json::Value>>()
     };
     assert!(json(&[]).is_empty());

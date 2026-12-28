@@ -1,11 +1,11 @@
 //! Optional weekly check, run by launchd. It only notifies.
-use crate::{i18n::human, rules::Config, rules::Level, system, t, Filter, Res};
+use crate::{i18n::human, platform, rules::Config, rules::Level, system, t, Filter, Res};
 use std::{
     fs,
     path::{Path, PathBuf},
 };
 
-const LABEL: &str = "io.github.balai.alert";
+const LABEL: &str = "io.github.devlighten.alert";
 /// Below these thresholds the check stays silent.
 const WORTH_CLEANING: u64 = 5 << 30;
 const LOW_DISK_PERCENT: u64 = 10;
@@ -29,6 +29,13 @@ pub fn enabled(home: &Path) -> bool {
 }
 
 pub fn run(action: Action, home: &Path, config: &Config) -> Res<String> {
+    if !cfg!(target_os = "macos") {
+        return Err(t!(
+            "the weekly alert only exists on macOS for now",
+            "l'alerte hebdomadaire n'existe que sur macOS pour l'instant"
+        )
+        .into());
+    }
     let line = match action {
         Action::On => {
             turn_on(home)?;
@@ -59,7 +66,7 @@ fn turn_on(home: &Path) -> Res<()> {
     let exe = exe.to_str().ok_or("unsupported program path")?;
     // From a mounted installer or a quarantined app, the program would be gone next week.
     if exe.starts_with("/Volumes/") || exe.contains("/AppTranslocation/") {
-        return Err(t!("move balai to Applications first", "place d'abord balai dans Applications").into());
+        return Err(t!("move DevLighten to Applications first", "place d'abord DevLighten dans Applications").into());
     }
     let file = plist(home);
     fs::create_dir_all(file.parent().expect("plist has a parent"))?;
@@ -82,7 +89,7 @@ fn agent(exe: &str) -> String {
 <dict>
   <key>Label</key><string>{LABEL}</string>
   <key>ProgramArguments</key><array><string>{exe}</string><string>alert</string><string>run</string></array>
-  <key>EnvironmentVariables</key><dict><key>BALAI_LANG</key><string>{lang}</string></dict>
+  <key>EnvironmentVariables</key><dict><key>DEVLIGHTEN_LANG</key><string>{lang}</string></dict>
   <key>StartCalendarInterval</key>
   <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
   <key>ProcessType</key><string>Background</string>
@@ -100,10 +107,10 @@ fn check(home: &Path, config: &Config) -> Res<String> {
     let safe: u64 = items.iter().filter(|i| i.level == Level::Safe).map(|i| i.bytes).sum();
     let docker = system::docker_usage().unwrap_or_default();
     let docker = docker.iter().find(|r| r.0 == "Build Cache").map_or(0, |r| system::parse_docker_size(&r.2));
-    let (total, free) = system::disk(home).ok_or("cannot read free space")?;
+    let (total, free) = platform::disk(home).ok_or("cannot read free space")?;
     match message(safe + docker, total, free) {
         Some(text) => {
-            let script = "display notification (item 1 of argv) with title \"balai\"";
+            let script = "display notification (item 1 of argv) with title \"DevLighten\"";
             let args = ["-e", "on run argv", "-e", script, "-e", "end run", &text];
             if !system::run_ok("/usr/bin/osascript", &args) {
                 return Err("macOS refused the notification".into());
@@ -139,10 +146,11 @@ mod tests {
     }
 
     #[test]
+    #[cfg(target_os = "macos")]
     fn agent_is_a_valid_plist() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("a.plist");
-        fs::write(&file, agent("/Applications/A & <B>.app/balai")).unwrap();
+        fs::write(&file, agent("/Applications/A & <B>.app/devlighten")).unwrap();
         assert!(system::run_ok("/usr/bin/plutil", &["-lint", file.to_str().unwrap()]));
     }
 }

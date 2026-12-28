@@ -1,16 +1,26 @@
 [package]
-name = "balai"
-version = "0.3.0"
+name = "devlighten"
+version = "0.4.0"
 edition = "2021"
-description = "Find and safely remove rebuildable developer files on macOS"
+description = "Find and safely remove rebuildable developer files"
 license = "MIT"
 
+[workspace]
+members = [".", "gui"]
+default-members = ["."]
+
 [dependencies]
+dunce = "1"
 clap = { version = "4", features = ["derive"] }
 rayon = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "0.8"
 
+[target.'cfg(windows)'.dependencies]
+sysinfo = { version = "0.40", default-features = false, features = ["system", "disk"] }
+winapi-util = "0.1"
+
 [dev-dependencies]
+dunce = "1"
 tempfile = "3"

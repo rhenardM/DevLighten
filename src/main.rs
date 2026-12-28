@@ -1,6 +1,7 @@
 mod alert;
 mod clean;
 mod i18n;
+mod platform;
 mod rules;
 mod scan;
 mod system;
@@ -117,7 +118,7 @@ fn main() -> ExitCode {
 }
 
 fn run(cli: Cli) -> Res<ExitCode> {
-    let home = PathBuf::from(std::env::var_os("HOME").ok_or("HOME is not set")?).canonicalize()?;
+    let home = platform::home().ok_or("home directory not found")?;
     let config = Config::load(&home)?;
     i18n::init(config.lang.as_deref());
     match cli.command {
@@ -165,7 +166,7 @@ fn run(cli: Cli) -> Res<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Cmd::Status => {
-            let (total, free) = system::disk(&home).unwrap_or_default();
+            let (total, free) = platform::disk(&home).unwrap_or_default();
             let status = serde_json::json!({
                 "version": env!("CARGO_PKG_VERSION"),
                 "french": i18n::french(),
@@ -196,7 +197,7 @@ fn scanner(home: &Path, config: &Config, extra_exclude: &[PathBuf]) -> Res<Scann
 }
 
 fn absolute(p: &Path) -> Result<PathBuf, String> {
-    p.canonicalize().map_err(|e| format!("{}: {e}", p.display()))
+    dunce::canonicalize(p).map_err(|e| format!("{}: {e}", p.display()))
 }
 
 type Analysis = (Scanner, Vec<Item>, (usize, u64));
@@ -250,7 +251,7 @@ fn scan_text(scanner: &Scanner, filter: &Filter, items: &[Item], hidden: (usize,
             "33",
             t!("TO CONFIRM: must be reinstalled or checked", "À CONFIRMER : à réinstaller ou à vérifier"),
         ),
-        (Level::Blocked, "31", t!("BLOCKED: balai will not touch it", "BLOQUÉ : balai n'y touchera pas")),
+        (Level::Blocked, "31", t!("BLOCKED: DevLighten will not touch it", "BLOQUÉ : DevLighten n'y touchera pas")),
     ] {
         let group: Vec<&Item> = items.iter().filter(|i| i.level == level).collect();
         list(&mut s, &paint(color, &title), &group, &scanner.home);
@@ -287,9 +288,11 @@ fn scan_text(scanner: &Scanner, filter: &Filter, items: &[Item], hidden: (usize,
                     writeln!(s, "\n{}", t!("DOCKER (not included in totals)", "DOCKER (non inclus dans les totaux)"));
                 for (kind, size, free) in rows {
                     let advice = match kind.as_str() {
-                        "Build Cache" => t!("safe: balai clean --docker", "sans risque : balai clean --docker"),
+                        "Build Cache" => {
+                            t!("safe: devlighten clean --docker", "sans risque : devlighten clean --docker")
+                        }
                         "Local Volumes" => t!("may contain databases", "peut contenir des bases de données"),
-                        _ => t!("not handled by balai", "non géré par balai"),
+                        _ => t!("not handled by DevLighten", "non géré par DevLighten"),
                     };
                     let _ = writeln!(
                         s,
@@ -384,9 +387,12 @@ fn clean_command(home: &Path, config: &Config, filter: &Filter, options: CleanOp
         let scanner = scanner(home, config, &filter.exclude)?;
         let (items, missing) = selected(&scanner, &select);
         if let Some(path) = missing.first() {
-            return Err(
-                t!("not a directory balai can clean: {}", "balai ne sait pas nettoyer : {}", path.display()).into()
-            );
+            return Err(t!(
+                "not a directory DevLighten can clean: {}",
+                "DevLighten ne sait pas nettoyer : {}",
+                path.display()
+            )
+            .into());
         }
         (scanner, items)
     };
@@ -404,8 +410,11 @@ fn clean_command(home: &Path, config: &Config, filter: &Filter, options: CleanOp
         let _ = writeln!(s, "\n{}", t!("{} more with --confirm", "{} de plus avec --confirm", sum(Level::Confirm)));
     }
     if left.iter().any(|i| i.level == Level::Blocked) {
-        let _ =
-            writeln!(s, "{}", t!("{} blocked (see balai scan)", "{} bloqués (voir balai scan)", sum(Level::Blocked)));
+        let _ = writeln!(
+            s,
+            "{}",
+            t!("{} blocked (see devlighten scan)", "{} bloqués (voir devlighten scan)", sum(Level::Blocked))
+        );
     }
     if safe.is_empty() && to_confirm.is_empty() && !docker {
         let _ = writeln!(s, "\n{}", t!("Nothing to clean.", "Rien à nettoyer."));
@@ -448,7 +457,7 @@ fn clean_command(home: &Path, config: &Config, filter: &Filter, options: CleanOp
     }
     let docker = docker && (yes || ask(&t!("Empty the Docker build cache?", "Vider le cache de build Docker ?"))?);
 
-    let free = || system::disk(home).map(|d| d.1);
+    let free = || platform::disk(home).map(|d| d.1);
     let before = free();
     let (mut removed, mut problems) = (0, false);
     clean::clean(&mut scanner, &approved, |item, outcome| {
@@ -485,8 +494,8 @@ fn clean_command(home: &Path, config: &Config, filter: &Filter, options: CleanOp
             println!(
                 "{}",
                 t!(
-                    "macOS has not returned everything yet: Time Machine snapshots or shared files (pnpm) may hold it.",
-                    "macOS n'a pas encore tout rendu : instantanés Time Machine ou fichiers partagés (pnpm) possibles."
+                    "Not everything was returned yet: snapshots (Time Machine) or shared files (pnpm) may hold it.",
+                    "Tout n'a pas encore été rendu : instantanés (Time Machine) ou fichiers partagés (pnpm) possibles."
                 )
             );
         }
@@ -529,7 +538,7 @@ fn ask(question: &str) -> io::Result<bool> {
 
 fn short(path: &Path, home: &Path) -> String {
     match path.strip_prefix(home) {
-        Ok(p) => format!("~/{}", p.display()),
+        Ok(p) => format!("~{}{}", std::path::MAIN_SEPARATOR, p.display()),
         Err(_) => path.display().to_string(),
     }
 }

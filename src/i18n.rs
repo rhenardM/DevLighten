@@ -2,11 +2,13 @@ use std::sync::OnceLock;
 
 static FRENCH: OnceLock<bool> = OnceLock::new();
 
-/// Order: BALAI_LANG, configuration file, system locale; English otherwise.
+/// Order: DEVLIGHTEN_LANG, configuration file, system locale; English otherwise.
 pub fn init(configured: Option<&str>) {
     let var = |n: &str| std::env::var(n).ok().filter(|v| !v.is_empty());
-    let lang =
-        var("BALAI_LANG").or_else(|| configured.map(str::to_string)).or_else(|| var("LC_ALL")).or_else(|| var("LANG"));
+    let lang = var("DEVLIGHTEN_LANG")
+        .or_else(|| configured.map(str::to_string))
+        .or_else(|| var("LC_ALL"))
+        .or_else(|| var("LANG"));
     let _ = FRENCH.set(lang.is_some_and(|l| l.starts_with("fr")));
 }
 

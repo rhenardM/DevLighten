@@ -31,6 +31,9 @@ pub struct ProjectRule {
 #[serde(deny_unknown_fields)]
 pub struct CacheRule {
     pub tech: String,
+    /// Systems where this location exists; everywhere if empty.
+    #[serde(default)]
+    pub os: Vec<String>,
     pub path: String,
     pub level: Level,
     #[serde(default)]
@@ -39,11 +42,18 @@ pub struct CacheRule {
     pub rebuild: String,
 }
 
+impl CacheRule {
+    pub fn location(&self, home: &Path) -> PathBuf {
+        // Rebuilt piece by piece to get the separators of the system.
+        home.join(&self.path).components().collect()
+    }
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Config {
     pub lang: Option<String>,
-    /// Paths balai must never look at; `~/` is accepted.
+    /// Paths DevLighten must never look at; `~/` is accepted.
     pub exclude: Vec<String>,
     pub project: Vec<ProjectRule>,
     pub cache: Vec<CacheRule>,
@@ -60,7 +70,11 @@ impl Config {
         // A typo such as `dir = ".."` or `path = ""` must never select a whole home directory.
         let plain = |s: &str| !s.is_empty() && Path::new(s).components().all(|c| matches!(c, Component::Normal(_)));
         for r in &config.project {
-            if !plain(&r.dir) || r.dir.contains('/') || r.markers.is_empty() || !r.markers.iter().all(|m| plain(m)) {
+            if !plain(&r.dir)
+                || Path::new(&r.dir).components().count() != 1
+                || r.markers.is_empty()
+                || !r.markers.iter().all(|m| plain(m))
+            {
                 return Err(format!("[[project]] {}: invalid dir or markers", r.tech));
             }
         }
@@ -73,7 +87,7 @@ impl Config {
     }
 
     pub fn path(home: &Path) -> PathBuf {
-        home.join(".config/balai/config.toml")
+        home.join(".config/devlighten/config.toml")
     }
 
     pub fn load(home: &Path) -> Result<Self, String> {
@@ -91,7 +105,11 @@ impl Rules {
         let builtin = Config::parse(include_str!("../rules.toml")).expect("invalid built-in rules");
         Self {
             project: [builtin.project, config.project.clone()].concat(),
-            cache: [builtin.cache, config.cache.clone()].concat(),
+            cache: [builtin.cache, config.cache.clone()]
+                .concat()
+                .into_iter()
+                .filter(|c| c.os.is_empty() || c.os.iter().any(|o| o == std::env::consts::OS))
+                .collect(),
         }
     }
 }

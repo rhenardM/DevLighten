@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=DevLighten
+Comment=Find and safely remove rebuildable developer files
+Comment[fr]=Trouver et supprimer sans risque les fichiers de développement recréables
+Exec=devlighten-gui
+Icon=devlighten
+Categories=Development;Utility;
+Terminal=false

@@ -1,0 +1,14 @@
+[package]
+name = "devlighten-gui"
+version = "0.4.0"
+edition = "2021"
+license = "MIT"
+description = "Graphical interface of DevLighten for Windows and Linux"
+publish = false
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sys-locale = "0.3"

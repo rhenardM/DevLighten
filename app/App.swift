@@ -20,12 +20,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct BalaiApp: App {
+struct DevLightenApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = Model()
 
     var body: some Scene {
-        Window("balai", id: "main") {
+        Window("DevLighten", id: "main") {
             ContentView()
                 .environmentObject(model)
                 .frame(minWidth: 760, minHeight: 480)
@@ -194,7 +194,7 @@ struct ItemList: View {
                 } header: { Text("Docker") }
             }
             group("confirm", model.t("To confirm: must be reinstalled or checked", "À confirmer : à réinstaller ou à vérifier"), .orange)
-            group("blocked", model.t("Blocked: balai will not touch it", "Bloqué : balai n'y touchera pas"), .red)
+            group("blocked", model.t("Blocked: DevLighten will not touch it", "Bloqué : DevLighten n'y touchera pas"), .red)
             if model.items.isEmpty && model.docker == nil {
                 Text(model.t("Nothing to clean.", "Rien à nettoyer.")).foregroundStyle(.secondary)
             }
@@ -316,7 +316,7 @@ struct Results: View {
 #if DEBUG
 /// Drives the real window and saves pictures of it. Not compiled in the released app.
 @MainActor func selfTest(_ model: Model) async {
-    guard let dir = ProcessInfo.processInfo.environment["BALAI_SELF_TEST"] else { return }
+    guard let dir = ProcessInfo.processInfo.environment["DEVLIGHTEN_SELF_TEST"] else { return }
     func picture(_ name: String) async {
         try? await Task.sleep(for: .seconds(1.2))
         let window = NSApp.windows.first { $0.isVisible && $0.attachedSheet != nil }?.attachedSheet
@@ -333,7 +333,7 @@ struct Results: View {
         try? image.tiffRepresentation.flatMap(NSBitmapImageRep.init)?.representation(using: .png, properties: [:])?
             .write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
     }
-    if let look = ProcessInfo.processInfo.environment["BALAI_LOOK"] {
+    if let look = ProcessInfo.processInfo.environment["DEVLIGHTEN_LOOK"] {
         NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua)
     }
     await picture("1-welcome")

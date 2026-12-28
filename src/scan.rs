@@ -1,4 +1,5 @@
 use crate::i18n::human;
+use crate::platform::{self, PERSONAL};
 use crate::rules::{Level, ProjectRule, Rules};
 use crate::system::{git_state, Git, Usage};
 use crate::t;
@@ -8,7 +9,6 @@ use std::{
     cmp::Reverse,
     collections::HashSet,
     fs,
-    os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering::Relaxed},
@@ -16,10 +16,6 @@ use std::{
     },
     time::SystemTime,
 };
-
-/// Not searched for projects. Reading the photo and music libraries would also make macOS
-/// ask the user for access.
-const PERSONAL: &[&str] = &["Library", "Pictures", "Music", "Movies"];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Source {
@@ -77,7 +73,7 @@ impl Scanner {
         roots.par_iter().for_each(|r| self.discover(r, &found));
         let mut found = found.into_inner().unwrap();
         if with_caches {
-            found.extend(self.rules.cache.iter().enumerate().map(|(i, c)| (self.home.join(&c.path), Source::Cache(i))));
+            found.extend(self.rules.cache.iter().enumerate().map(|(i, c)| (c.location(&self.home), Source::Cache(i))));
         }
         // Overlapping roots must not count twice.
         found.sort_by(|a, b| a.0.cmp(&b.0));
@@ -124,7 +120,7 @@ impl Scanner {
 
     /// The rule that covers exactly this directory, if any.
     pub fn source_of(&self, path: &Path) -> Option<Source> {
-        let cache = self.rules.cache.iter().position(|c| self.home.join(&c.path) == path);
+        let cache = self.rules.cache.iter().position(|c| c.location(&self.home) == path);
         cache.map(Source::Cache).or_else(|| {
             let project = path.parent()?;
             self.project_rule(path, |m| project.join(m).is_file())
@@ -135,10 +131,11 @@ impl Scanner {
     pub fn inspect(&self, path: &Path, source: Source) -> Option<Item> {
         let meta = fs::symlink_metadata(path).ok()?;
         // A cache reached through a symlink could live anywhere: ignore it.
-        if !meta.is_dir() || self.excluded(path) || path.canonicalize().ok()? != path {
+        if !meta.is_dir() || self.excluded(path) || dunce::canonicalize(path).ok()? != path {
             return None;
         }
-        let id = (meta.dev(), meta.ino());
+        let id = platform::directory_id(path)?;
+        let device = platform::file(&meta).device;
         let mut item =
             match source {
                 Source::Project(i) => {
@@ -149,11 +146,11 @@ impl Scanner {
                     {
                         return None;
                     }
-                    self.project_item(path, project, rule, source, id)
+                    self.project_item(path, project, rule, source, id, device)
                 }
                 Source::Cache(i) => {
                     let rule = &self.rules.cache[i];
-                    let m = self.measure(path, None, id.0);
+                    let m = self.measure(path, None, device);
                     let mut item = item(path, &rule.tech, rule.level, &rule.rebuild, source, id, m);
                     if let Some(p) = self.usage.as_ref().and_then(|u| {
                         u.running(&rule.process, rule.java_main.as_deref()).or_else(|| u.user_of(path, None))
@@ -176,8 +173,16 @@ impl Scanner {
         Some(item)
     }
 
-    fn project_item(&self, path: &Path, project: &Path, rule: &ProjectRule, source: Source, id: (u64, u64)) -> Item {
-        let m = self.measure(path, Some(rule), id.0);
+    fn project_item(
+        &self,
+        path: &Path,
+        project: &Path,
+        rule: &ProjectRule,
+        source: Source,
+        id: (u64, u64),
+        device: u64,
+    ) -> Item {
+        let m = self.measure(path, Some(rule), device);
         let nested_repo = m.nested_repo.load(Relaxed);
         let mut item = item(path, &rule.tech, rule.level, &rule.rebuild, source, id, m);
         item.inactive_days = self
@@ -239,8 +244,9 @@ impl Scanner {
             if name == ".git" {
                 m.nested_repo.store(true, Relaxed);
             }
+            let file = platform::file(meta);
             if meta.is_dir() {
-                if meta.dev() != device {
+                if file.device != device {
                     m.other_volume.store(true, Relaxed);
                     return;
                 }
@@ -253,11 +259,11 @@ impl Scanner {
                 m.protected.lock().unwrap().push(path.clone());
             }
             // cargo and pnpm use hard links: a file counts once.
-            if meta.nlink() > 1 && !m.hardlinks.lock().unwrap().insert((meta.dev(), meta.ino())) {
+            if file.links > 1 && !m.hardlinks.lock().unwrap().insert((file.device, file.inode)) {
                 return;
             }
             let total = if keep { &m.protected_bytes } else { &m.bytes };
-            total.fetch_add(meta.blocks() * 512, Relaxed);
+            total.fetch_add(file.bytes, Relaxed);
         });
     }
 

@@ -166,15 +166,15 @@ final class Model: ObservableObject {
     }
 
     private func run(_ args: [String], line: (String) -> Void) async throws {
-        guard let tool = Bundle.main.url(forResource: "balai", withExtension: nil) else {
+        guard let tool = Bundle.main.url(forResource: "devlighten", withExtension: nil) else {
             throw Failure(errorDescription: t("The app is incomplete: reinstall it.", "Application incomplète : réinstalle-la."))
         }
         let p = Process()
         let (out, err) = (Pipe(), Pipe())
         p.executableURL = tool
         p.arguments = args
-        p.environment = ProcessInfo.processInfo.environment.merging(["BALAI_LANG": french ? "fr" : "en"]) { $1 }
-        if UserDefaults.standard.object(forKey: "french") == nil && !french { p.environment?["BALAI_LANG"] = nil }
+        p.environment = ProcessInfo.processInfo.environment.merging(["DEVLIGHTEN_LANG": french ? "fr" : "en"]) { $1 }
+        if UserDefaults.standard.object(forKey: "french") == nil && !french { p.environment?["DEVLIGHTEN_LANG"] = nil }
         p.standardInput = FileHandle.nullDevice
         p.standardOutput = out
         p.standardError = err

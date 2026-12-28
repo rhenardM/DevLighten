@@ -1,4 +1,5 @@
 //! The only module that deletes anything.
+use crate::platform;
 use crate::rules::Level;
 use crate::scan::{Item, Scanner};
 use crate::system::{self, Usage};
@@ -41,10 +42,7 @@ pub fn clean(scanner: &mut Scanner, items: &[Item], mut report: impl FnMut(&Item
             }
             Some(now) => {
                 let keep: HashSet<&Path> = now.protected_files.iter().map(PathBuf::as_path).collect();
-                match remove(&now.path, &keep) {
-                    Ok(_) => Outcome::Removed(now.bytes),
-                    Err(e) => Outcome::Failed(e.to_string()),
-                }
+                delete(&now, &keep)
             }
         };
         // Journal first: the reader of the report may have gone away.
@@ -54,10 +52,44 @@ pub fn clean(scanner: &mut Scanner, items: &[Item], mut report: impl FnMut(&Item
     Ok(())
 }
 
-/// Removes a directory except the files in `keep`. Returns whether it is completely gone.
-fn remove(dir: &Path, keep: &HashSet<&Path>) -> io::Result<bool> {
+#[cfg(unix)]
+fn delete(item: &Item, keep: &HashSet<&Path>) -> Outcome {
+    match remove(&item.path, keep) {
+        Ok(_) => Outcome::Removed(item.bytes),
+        Err(e) => Outcome::Failed(e.to_string()),
+    }
+}
+
+/// Windows refuses to rename a directory while anything inside is open: this proves that it is
+/// unused, and avoids deleting only half of it.
+#[cfg(windows)]
+fn delete(item: &Item, keep: &HashSet<&Path>) -> Outcome {
+    let mut name = item.path.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".devlighten-{}", std::process::id()));
+    let parked = item.path.with_file_name(name);
+    if fs::rename(&item.path, &parked).is_err() {
+        return Outcome::Skipped(t!("in use by another program", "utilisé par un autre programme"));
+    }
+    let moved: Vec<PathBuf> = keep.iter().filter_map(|k| Some(parked.join(k.strip_prefix(&item.path).ok()?))).collect();
+    let result = remove(&parked, &moved.iter().map(PathBuf::as_path).collect());
+    // Deliverables, or what could not be deleted, go back to their place.
+    let back = if parked.exists() { fs::rename(&parked, &item.path) } else { Ok(()) };
+    match result.and(back) {
+        Ok(()) => Outcome::Removed(item.bytes),
+        Err(e) => Outcome::Failed(e.to_string()),
+    }
+}
+
+/// Removes a link, never its target.
+fn remove_file(path: &Path) -> io::Result<()> {
+    // On Windows, links to directories are removed like directories.
+    fs::remove_file(path).or_else(|e| if cfg!(windows) { fs::remove_dir(path) } else { Err(e) })
+}
+
+/// Removes a directory except the files in `keep`.
+fn remove(dir: &Path, keep: &HashSet<&Path>) -> io::Result<()> {
     if !keep.iter().any(|k| k.starts_with(dir)) {
-        return fs::remove_dir_all(dir).map(|_| true);
+        return fs::remove_dir_all(dir);
     }
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
@@ -66,10 +98,10 @@ fn remove(dir: &Path, keep: &HashSet<&Path>) -> io::Result<bool> {
         if entry.file_type()?.is_dir() {
             remove(&path, keep)?;
         } else if !keep.contains(path.as_path()) {
-            fs::remove_file(&path)?;
+            remove_file(&path)?;
         }
     }
-    Ok(false)
+    Ok(())
 }
 
 #[derive(Serialize, Deserialize)]
@@ -131,7 +163,7 @@ pub struct Journal(fs::File);
 
 impl Journal {
     pub fn path(home: &Path) -> PathBuf {
-        home.join("Library/Application Support/balai/history.jsonl")
+        home.join(platform::DATA).join("history.jsonl")
     }
 
     fn open(home: &Path) -> io::Result<Self> {
