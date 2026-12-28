@@ -8,7 +8,13 @@ Pour macOS, Windows et Linux.
 
 ## Installer
 
-Télécharge le fichier de ton système sur la **[page Releases](https://github.com/rhenardM/DevLighten/releases)** : « Latest » est la version de
+**Mac, en une commande** (sans avertissement ; relance-la pour mettre à jour) :
+
+```bash
+curl -fsSL https://rhenardm.github.io/DevLighten/install.sh | sh
+```
+
+**Ou avec un fichier, pour tous les systèmes.** Télécharge le fichier de ton système sur la **[page Releases](https://github.com/rhenardM/DevLighten/releases)** : « Latest » est la version de
 production, « Test version » vient du dernier commit.
 
 | Système | Fichier | Remarque |
@@ -20,7 +26,7 @@ production, « Test version » vient du dernier commit.
 
 Les installateurs ne sont pas signés. Windows SmartScreen affiche un avertissement :
 Informations complémentaires → Exécuter quand même.
-Sur macOS, si le premier lancement est bloqué, autorise-le dans Réglages Système → Confidentialité et sécurité → Ouvrir quand même.
+Avec le `.dmg`, macOS bloque le premier lancement : autorise-le dans Réglages Système → Confidentialité et sécurité → Ouvrir quand même.
 
 **Ligne de commande :** il faut [Rust](https://rustup.rs). Depuis ce dossier :
 

@@ -68,7 +68,7 @@
 <section id="installer">
   <div class="wrap">
     <h2>Installer et ouvrir</h2>
-    <p>L'application n'est pas encore signée. Ton système affichera donc un avertissement la première fois : voici quoi faire.</p>
+    <p>L'application n'est pas encore signée. Ton système peut donc afficher un avertissement la première fois : voici quoi faire.</p>
     <div class="tabs" role="tablist" aria-label="Ton système" hidden>
       <button role="tab" type="button" data-system="mac" aria-controls="mac">Mac</button>
       <button role="tab" type="button" data-system="windows" aria-controls="windows">Windows</button>
@@ -77,6 +77,12 @@
 
     <div class="system" id="mac" role="tabpanel" aria-label="Mac">
       <h3>Mac</h3>
+      <h4>Le plus simple : une commande</h4>
+      <p>Ouvre l'application <strong>Terminal</strong>, colle cette ligne, puis appuie sur Entrée. Il faut macOS 14 ou plus récent.</p>
+      <pre data-copy><code>curl -fsSL https://rhenardm.github.io/DevLighten/install.sh | sh</code></pre>
+      <p style="margin-top:.8rem">Elle télécharge la dernière version, vérifie que le fichier est intact, la place dans Applications et l'ouvre, sans l'avertissement de macOS. Relance-la pour mettre à jour. Tu peux <a href="https://github.com/rhenardM/DevLighten/blob/main/docs/install.sh">lire le script</a> avant.</p>
+      <h4 style="margin-top:2.4rem">Ou avec le fichier .dmg</h4>
+      <p>Dans ce cas, macOS bloque la première ouverture. Voici comment l'autoriser :</p>
       <ol class="steps">
         <li>
           <h4>Télécharge et installe</h4>

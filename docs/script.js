@@ -2,9 +2,9 @@
 const $$ = (s) => [...document.querySelectorAll(s)];
 document.documentElement.classList.add("js");
 const t = document.documentElement.lang === "en"
-  ? { download: "Download for", version: (v) => `Version ${v}, free and open source.`, clean: "Clean this example", again: "Start again",
+  ? { download: "Download for", mac: "Install on Mac", version: (v) => `Version ${v}, free and open source.`, clean: "Clean this example", again: "Start again",
       full: "3.4 GB used by four projects.", cleaned: "2.7 GB freed. The rest has not changed.", copy: "Copy", copied: "Copied" }
-  : { download: "Télécharger pour", version: (v) => `Version ${v}, gratuite et open source.`, clean: "Nettoyer cet exemple", again: "Recommencer",
+  : { download: "Télécharger pour", mac: "Installer sur Mac", version: (v) => `Version ${v}, gratuite et open source.`, clean: "Nettoyer cet exemple", again: "Recommencer",
       full: "3,4 Go occupés par quatre projets.", cleaned: "2,7 Go récupérés. Le reste n'a pas bougé.", copy: "Copier", copied: "Copié" };
 
 const agent = navigator.userAgent;
@@ -36,8 +36,14 @@ tabs.forEach((t, i) => {
 
 const names = { mac: "Mac", windows: "Windows", linux: "Linux" };
 const main = document.querySelector("#download");
-main.textContent = `${t.download} ${names[mine]}`;
-main.dataset.file = { mac: ".dmg", windows: "-setup.exe", linux: ".deb" }[mine];
+if (mine === "mac") {
+  // On a Mac the command avoids the warning that the .dmg file causes.
+  main.textContent = t.mac;
+  main.href = "#mac";
+} else {
+  main.textContent = `${t.download} ${names[mine]}`;
+  main.dataset.file = { windows: "-setup.exe", linux: ".deb" }[mine];
+}
 // Direct links to the files of the latest version. If this fails, links keep opening the download page.
 fetch("https://api.github.com/repos/rhenardM/DevLighten/releases/latest")
   .then((r) => (r.ok ? r.json() : Promise.reject()))

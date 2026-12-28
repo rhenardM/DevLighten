@@ -11,7 +11,13 @@ the usual tool caches (Xcode, Homebrew, npm, pip, Go…) and the Docker build ca
 
 ## Install
 
-Download the file for your system from the **[Releases page](https://github.com/rhenardM/DevLighten/releases)**: "Latest" is the production
+**Mac, in one command** (no security warning, run it again to update):
+
+```bash
+curl -fsSL https://rhenardm.github.io/DevLighten/install.sh | sh
+```
+
+**Or with a file, for every system.** Download the file for your system from the **[Releases page](https://github.com/rhenardM/DevLighten/releases)**: "Latest" is the production
 version, "Test version" is built from the latest commit.
 
 | System | File | Notes |
@@ -22,7 +28,7 @@ version, "Test version" is built from the latest commit.
 | Other Linux | `.tar.gz` | contains `devlighten` and `devlighten-gui` |
 
 The installers are not signed. Windows SmartScreen shows a warning: More info → Run anyway.
-On macOS, if the first launch is blocked, allow it in System Settings → Privacy & Security → Open Anyway.
+With the `.dmg`, macOS blocks the first launch: allow it in System Settings → Privacy & Security → Open Anyway.
 
 **Command line:** requires [Rust](https://rustup.rs). From this directory:
 
