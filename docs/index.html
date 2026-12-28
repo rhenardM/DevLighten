@@ -154,15 +154,66 @@
             <figcaption>Écrans redessinés. Le texte peut varier selon ta version de Windows.</figcaption>
           </figure>
         </li>
-        <!--WIN-SETUP-->
         <li>
           <h4>Suis l'installateur</h4>
-          <p>Accepte la licence, puis clique sur <strong>Suivant</strong> et <strong>Installer</strong>. Aucun droit d'administrateur n'est nécessaire. Garde la case du terminal cochée si tu veux aussi la commande <code>devlighten</code>.</p>
+          <p>Aucun droit d'administrateur n'est nécessaire. Commence par la licence :</p>
+          <figure class="shot">
+            <div class="frame" style="--max:37rem">
+              <img src="img/windows-licence.webp" width="598" height="464" loading="lazy" alt="Installateur Windows : accord de licence, avec le choix « j'accepte » coché.">
+              <span class="mark" style="--x:6;--y:79;--w:56;--h:5.8"></span><span class="pin" style="--x:6;--y:79;--w:56;--h:5.8"><b>1</b></span>
+              <span class="mark" style="--x:71;--y:92;--w:13.6;--h:6.6"><b>2</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>Accepte la licence.</span></li>
+              <li><b>2</b><span>Clique sur Suivant. Garde le dossier proposé à l'écran d'après.</span></li>
+            </ol>
+          </figure>
         </li>
-        <!--/WIN-SETUP-->
+        <li>
+          <h4>Choisis les options, puis installe</h4>
+          <figure class="shot">
+            <div class="frame" style="--max:37rem">
+              <img src="img/windows-options.webp" width="598" height="464" loading="lazy" alt="Installateur Windows : tâches supplémentaires.">
+              <span class="mark" style="--x:6.6;--y:30.6;--w:63.5;--h:10.6"></span><span class="pin" style="--x:6.6;--y:30.6;--w:63.5;--h:10.6"><b>1</b></span>
+              <span class="mark" style="--x:71;--y:92;--w:13.6;--h:6.6"><b>2</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>La première case ajoute la commande <code>devlighten</code> au terminal. La seconde crée une icône sur le Bureau.</span></li>
+              <li><b>2</b><span>Clique sur Suivant, puis sur Installer.</span></li>
+            </ol>
+          </figure>
+        </li>
         <li>
           <h4>Ouvre DevLighten</h4>
-          <p>Tu le trouveras dans le menu Démarrer. La fenêtre est la même que sur Linux. Pour le retirer un jour : <strong>Paramètres</strong>, puis <strong>Applications</strong>.</p>
+          <figure class="shot">
+            <div class="frame" style="--max:37rem">
+              <img src="img/windows-fin.webp" width="598" height="464" loading="lazy" alt="Installateur Windows : fin de l'installation.">
+              <span class="mark" style="--x:35.8;--y:40.2;--w:22.8;--h:6"></span><span class="pin" style="--x:35.8;--y:40.2;--w:22.8;--h:6"><b>1</b></span>
+              <span class="mark" style="--x:71;--y:92;--w:13.6;--h:6.6"></span><span class="pin" style="--x:71;--y:92;--w:13.6;--h:6.6"><b>2</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>Laisse cette case cochée pour ouvrir DevLighten tout de suite.</span></li>
+              <li><b>2</b><span>Clique sur Terminer.</span></li>
+            </ol>
+          </figure>
+          <p style="margin-top:1.6rem">La fois suivante, tu le trouveras dans le menu Démarrer. Voici la fenêtre, une fois l'analyse terminée :</p>
+          <figure class="shot">
+            <div class="frame" style="--max:50rem">
+              <img src="img/windows-liste.webp" width="860" height="563" loading="lazy" alt="DevLighten sur Windows, avec la liste des dossiers trouvés.">
+              <span class="mark" style="--x:84.3;--y:7.2;--w:13.8;--h:5.2"><b>1</b></span>
+              <span class="mark" style="--x:0.5;--y:17.6;--w:99;--h:22.4"></span><span class="pin" style="--x:0.5;--y:17.6;--w:99;--h:22.4"><b>2</b></span>
+            </div>
+            <ol class="legend">
+              <li><b>1</b><span>Choisis tout ton dossier personnel, ou un seul dossier.</span></li>
+              <li><b>2</b><span>Déjà coché : ce qui se recrée tout seul.</span></li>
+            </ol>
+            <figcaption>Capture coupée à droite : les tailles et le bouton Analyser s'y trouvent.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <h4>Si rien ne s'ouvre</h4>
+          <p>La version 0.4.0 a besoin d'un pilote graphique avec OpenGL 2. Il manque souvent dans une machine virtuelle ou un bureau à distance. Sur un PC, installe le pilote de ta carte graphique avec Windows Update ou le site de son fabricant. En attendant, la commande <code>devlighten</code> fonctionne dans le terminal.</p>
+          <p style="margin-top:.8rem">Pour retirer l'application un jour : <strong>Paramètres</strong>, puis <strong>Applications</strong>.</p>
         </li>
       </ol>
     </div>
